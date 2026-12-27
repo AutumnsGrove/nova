@@ -377,7 +377,7 @@ func Load(opt LoadOptions) (*Config, []Warning, error) {
 		mergeMaps(merged, m)
 	}
 	// Read before the project layer, which must not be able to switch it off.
-	userZDR := requiresZDR(merged)
+	userZDR := zdrValue(merged)
 
 	root, found := findProjectRoot(cwd)
 	if found {
@@ -403,28 +403,35 @@ func Load(opt LoadOptions) (*Config, []Warning, error) {
 	return &cfg, warnings, nil
 }
 
-// requiresZDR reports whether a merged layer asks for zero data retention. Any
-// value other than false counts, so a mistyped one fails closed.
-func requiresZDR(m map[string]any) bool {
+// zdrValue returns a merged layer's routing.zdr, or nil when it sets none.
+func zdrValue(m map[string]any) any {
 	p, _ := m["provider"].(map[string]any)
 	o, _ := p["openrouter"].(map[string]any)
 	r, _ := o["routing"].(map[string]any)
-	v, set := r["zdr"]
-	return set && v != nil && v != false
+	return r["zdr"]
 }
 
 // normaliseZDR leaves routing.zdr a plain boolean: true when the user layer or
-// the final value requires it.
-func normaliseZDR(cfg *Config, userZDR bool, warnings *[]Warning) {
+// the final value requires it. Any value other than false requires it, so a
+// mistyped one fails closed. It does not rely on the merged routing surviving:
+// a later layer of the wrong shape can leave it nil.
+func normaliseZDR(cfg *Config, user any, warnings *[]Warning) {
 	routing := cfg.Provider.OpenRouter.Routing
-	v, set := routing["zdr"]
-	if set && v != true && v != false {
-		*warnings = append(*warnings, Warning{Source: "config", Message: fmt.Sprintf("provider.openrouter.routing.zdr %q is not true or false; requiring zero data retention", fmt.Sprint(v))})
-		routing["zdr"] = true
+	final := routing["zdr"]
+	for _, v := range []any{user, final} {
+		if v != nil && v != true && v != false {
+			*warnings = append(*warnings, Warning{Source: "config", Message: fmt.Sprintf("provider.openrouter.routing.zdr %q is not true or false; requiring zero data retention", fmt.Sprint(v))})
+			break
+		}
 	}
-	if userZDR && routing != nil {
-		routing["zdr"] = true
+	if (user == nil || user == false) && (final == nil || final == false) {
+		return
 	}
+	if routing == nil {
+		routing = map[string]any{}
+		cfg.Provider.OpenRouter.Routing = routing
+	}
+	routing["zdr"] = true
 }
 
 // readLayer reads the first existing file for base and decodes it into a map.

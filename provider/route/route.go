@@ -50,6 +50,10 @@ type ProviderDecl struct {
 	APIKey     string
 	APIKeyFunc func(ctx context.Context) (string, error)
 	HTTPClient *http.Client
+	// Routing and ZDR are openrouter.Config's fields of the same names. Other
+	// kinds ignore them.
+	Routing map[string]any
+	ZDR     bool
 }
 
 // Attempt is one step of a route: the backend and the wire slug it is sent.
@@ -197,6 +201,7 @@ func New(cfg Config) *Router {
 			p = openrouter.New(openrouter.Config{
 				BaseURL: decl.BaseURL, APIKey: decl.APIKey,
 				APIKeyFunc: decl.APIKeyFunc, HTTPClient: decl.HTTPClient,
+				Routing: decl.Routing, ZDR: decl.ZDR,
 			})
 		case OpenCodeGo:
 			p = opencodego.New(opencodego.Config{

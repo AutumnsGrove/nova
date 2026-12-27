@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/AutumnsGrove/nova/provider"
 	"github.com/AutumnsGrove/nova/voice"
 )
 
@@ -52,6 +53,8 @@ type Config struct {
 	// It costs one roster request per client rather than one per clip, so a
 	// caller that never reads Usage should leave it false.
 	CostLookup bool
+	// ZDR restricts every request to Zero Data Retention endpoints.
+	ZDR bool
 }
 
 // Client is an OpenRouter voice backend and roster reader.
@@ -63,6 +66,7 @@ type Client struct {
 	http    *http.Client
 	// costLookup turns on the catalog price estimate for speech.
 	costLookup bool
+	zdr        bool
 	costMu     sync.Mutex
 	prices     prices
 }
@@ -103,6 +107,7 @@ func New(cfg Config) *Client {
 		title:      title,
 		http:       client,
 		costLookup: cfg.CostLookup,
+		zdr:        cfg.ZDR,
 	}
 }
 
@@ -113,6 +118,15 @@ func (c *Client) resolveKey(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("voice: resolving API key: %w", err)
 	}
 	return key, nil
+}
+
+// preferences returns the provider object to send: the caller's pin, with zdr
+// forced on top when the client requires it. The caller's map is not modified.
+func (c *Client) preferences(pin map[string]any) map[string]any {
+	if !c.zdr {
+		return pin
+	}
+	return provider.MergeOptions(pin, map[string]any{"zdr": true})
 }
 
 // setHeaders adds the attribution headers every OpenRouter request carries, and

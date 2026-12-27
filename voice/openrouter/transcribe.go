@@ -60,7 +60,7 @@ func (c *Client) Transcribe(ctx context.Context, req voice.TranscribeRequest) (*
 	if err != nil {
 		return nil, err
 	}
-	body, contentType, err := transcribeForm(req)
+	body, contentType, err := transcribeForm(req, c.preferences(nil))
 	if err != nil {
 		return nil, err
 	}
@@ -94,7 +94,7 @@ func (c *Client) Transcribe(ctx context.Context, req voice.TranscribeRequest) (*
 // transcribeForm builds the multipart body. The file part carries both the
 // extension and the media type, because the codec is inferred from the name and
 // a wrong one is a 400 rather than a useful error.
-func transcribeForm(req voice.TranscribeRequest) ([]byte, string, error) {
+func transcribeForm(req voice.TranscribeRequest, prefs map[string]any) ([]byte, string, error) {
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
 	header := make(textproto.MIMEHeader)
@@ -119,6 +119,14 @@ func transcribeForm(req voice.TranscribeRequest) ([]byte, string, error) {
 	}
 	for _, granularity := range req.Timestamps {
 		fields = append(fields, [2]string{"timestamp_granularities[]", granularity})
+	}
+	// The endpoint takes the provider object as a JSON-encoded form field.
+	if len(prefs) > 0 {
+		encoded, err := json.Marshal(prefs)
+		if err != nil {
+			return nil, "", fmt.Errorf("voice: building request: %w", err)
+		}
+		fields = append(fields, [2]string{"provider", string(encoded)})
 	}
 	for _, field := range fields {
 		if err := writer.WriteField(field[0], field[1]); err != nil {

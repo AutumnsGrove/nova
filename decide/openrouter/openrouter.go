@@ -47,6 +47,8 @@ type Config struct {
 	BaseURL string
 	// HTTPClient overrides the default client.
 	HTTPClient *http.Client
+	// ZDR restricts every request to Zero Data Retention endpoints.
+	ZDR bool
 }
 
 // Client is an OpenRouter decision backend.
@@ -55,6 +57,7 @@ type Client struct {
 	apiKeyFunc func(context.Context) (string, error)
 	baseURL    string
 	http       *http.Client
+	zdr        bool
 }
 
 var _ decide.Decider = (*Client)(nil)
@@ -75,6 +78,7 @@ func New(cfg Config) *Client {
 		apiKeyFunc: cfg.APIKeyFunc,
 		baseURL:    baseURL,
 		http:       client,
+		zdr:        cfg.ZDR,
 	}
 }
 
@@ -89,6 +93,9 @@ func (c *Client) Decide(ctx context.Context, req decide.Request) (*decide.Respon
 		return nil, err
 	}
 	body, err := encodeRequest(req)
+	if err == nil && c.zdr {
+		body, err = provider.MergeJSON(body, map[string]any{"provider": map[string]any{"zdr": true}})
+	}
 	if err != nil {
 		return nil, fmt.Errorf("decide: encoding request: %w", err)
 	}

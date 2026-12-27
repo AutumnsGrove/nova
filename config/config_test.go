@@ -271,3 +271,32 @@ func TestConfig_CFG31_MaxTokens(t *testing.T) {
 		t.Fatalf("no warning for a negative cap: %v", warnings)
 	}
 }
+
+// A repository must not be able to switch off the user's zero-data-retention
+// requirement, however far it is trusted.
+func TestLoad_ProjectCannotDisableZDR(t *testing.T) {
+	home, cwd := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(home, ".config", "nova", "config.yaml"),
+		"provider:\n  openrouter:\n    routing:\n      zdr: true\n")
+	write(t, filepath.Join(cwd, ".nova", "config.yaml"),
+		"provider:\n  openrouter:\n    routing:\n      zdr: false\n")
+	cfg, warnings := loadAt(t, cwd, home, LoadOptions{Trusted: alwaysTrusted})
+	if got := cfg.Provider.OpenRouter.Routing["zdr"]; got != true {
+		t.Fatalf("zdr = %v, want true\n%s", got, warnText(warnings))
+	}
+}
+
+// A zdr value that is not a boolean is a typo in a privacy setting, so it is
+// enforced and reported rather than dropped.
+func TestLoad_UnreadableZDRIsEnforced(t *testing.T) {
+	home, cwd := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(home, ".config", "nova", "config.yaml"),
+		"provider:\n  openrouter:\n    routing:\n      zdr: yes please\n")
+	cfg, warnings := loadAt(t, cwd, home, LoadOptions{})
+	if got := cfg.Provider.OpenRouter.Routing["zdr"]; got != true {
+		t.Fatalf("zdr = %v, want true", got)
+	}
+	if !strings.Contains(warnText(warnings), "routing.zdr") {
+		t.Fatalf("warnings = %q, want one naming routing.zdr", warnText(warnings))
+	}
+}

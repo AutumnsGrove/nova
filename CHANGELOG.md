@@ -7,7 +7,16 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+**Upgrade note:** `provider.openrouter.routing` used to be read and then ignored. It now applies to
+every OpenRouter chat request, so a setting such as `only`, `order` or `max_price` that has sat
+unused in your config starts to restrict routing.
+
 ### Added
+
+- Forced zero data retention on OpenRouter: `provider.openrouter.routing.zdr: true` sends
+  `provider.zdr: true` with every chat, decision, embedding, speech and transcription request. No
+  request option, hook or project config can turn it off when the user config turns it on. Library
+  users set `ZDR` on the OpenRouter client configs or on `route.ProviderDecl`.
 
 - MCP servers, declared in config, so Nova can reach third-party tools: an `mcp.servers` entry names
   a command, and Nova starts it, speaks Model Context Protocol to it over stdio, and offers its tools
@@ -36,6 +45,7 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- `provider.openrouter.routing` is sent with OpenRouter chat requests instead of being ignored.
 - `nova action review` fails the step when it was cut off before it summarised, instead of exiting 0
   with nothing posted. A wall clock or a cost cap that fired before the model called `review_summary`
   left the review empty, printed one line that said `partial=true`, and reported success, so a pull

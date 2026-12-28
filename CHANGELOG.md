@@ -7,9 +7,23 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
-**Upgrade note:** `provider.openrouter.routing` used to be read and then ignored. It now applies to
-every OpenRouter chat request, so a setting such as `only`, `order` or `max_price` that has sat
-unused in your config starts to restrict routing.
+## [0.6.0] - 2026-12-28
+
+Upgrade notes for callers and library consumers (#51, #126, #159):
+
+- `provider.openrouter.routing` used to be read and then ignored. It now applies to every OpenRouter
+  chat request, so a setting such as `only`, `order` or `max_price` that has sat unused in your
+  config starts to restrict routing.
+- `tui/cli.Execute` takes a `context.Context` as its first argument. Code that calls it with one
+  argument needs to pass a context (#126).
+- `tool.ScrubEnvPatterns` takes a third argument, the names to pass through even when a pattern
+  matches. The helper is new in this release, so nothing outside Nova calls it (#51).
+- The minimum Go is **1.26.12**, up from 1.26.11, because `net/http` in 1.26.11 carries three
+  advisories (GO-2026-7049, GO-2026-7051, GO-2026-7052). `go get github.com/AutumnsGrove/nova` on
+  1.26.11 now fails until the toolchain moves; no language feature changes.
+- Additive, no edit needed: `compaction.Compactor` gains `ModelID` (set it to the catalog model id so
+  the summary call goes to the model's own provider), and `route.ProviderDecl` and the OpenRouter
+  client configs gain a `ZDR` option.
 
 ### Added
 
@@ -95,6 +109,9 @@ unused in your config starts to restrict routing.
 
 ### Changed
 
+- The minimum Go is now 1.26.12, up from 1.26.11: `net/http` in 1.26.11 carries GO-2026-7049,
+  GO-2026-7051 and GO-2026-7052, which govulncheck flags on the security gate. Nothing in the
+  language changes; the raised floor is a patch release of the same minor.
 - `tool.ScrubEnvPatterns` takes a third argument: the names to pass through even when a pattern
   matches. It is a new helper for this release, so nothing outside Nova calls it, but the signature
   is exported and code that adopted it from this branch needs the extra argument (#51).
@@ -750,7 +767,8 @@ Nova is `v0.x`, so a minor release may break callers. **Read these before upgrad
 - The first release: the agent loop, tools, sessions, config, the TUI, the
   extension host, the bundled extensions, serve mode, and the GitHub Action.
 
-[Unreleased]: https://github.com/AutumnsGrove/nova/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/AutumnsGrove/nova/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/AutumnsGrove/nova/releases/tag/v0.6.0
 [0.5.0]: https://github.com/AutumnsGrove/nova/releases/tag/v0.5.0
 [0.4.1]: https://github.com/AutumnsGrove/nova/releases/tag/v0.4.1
 [0.4.0]: https://github.com/AutumnsGrove/nova/releases/tag/v0.4.0

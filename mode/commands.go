@@ -280,7 +280,7 @@ func (s *Server) handleSetModel(cmd proto.Command) proto.Response {
 	slug := modelSlug(name)
 	s.mu.Lock()
 	s.model = slug
-	s.compactor.Model = slug
+	s.compactor.Model, s.compactor.ModelID = slug, name
 	// The compaction trigger is the smaller of the user's limit and the model's
 	// own window, so it must follow the model.
 	s.compactor.Settings.ModelWindow = modelWindow(name)

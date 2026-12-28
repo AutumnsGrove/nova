@@ -44,7 +44,7 @@ func (c *Client) Speak(ctx context.Context, req voice.SpeechRequest) (*voice.Cli
 	body, err := json.Marshal(speechWire{
 		Model: req.Model, Input: req.Input, Voice: req.Voice,
 		ResponseFormat: string(format), Speed: req.Speed, Instructions: req.Instructions,
-		Provider: speechProvider(req.Provider),
+		Provider: speechProvider(c.preferences(req.Provider)),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("voice: encoding request: %w", err)

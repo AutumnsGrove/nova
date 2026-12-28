@@ -253,12 +253,16 @@ type OpenCodeGoConfig struct {
 	BaseURL string `yaml:"base_url"`
 }
 
-// OpenRouterConfig is the OpenRouter preset's settings. Routing is passed
-// through to provider/openrouter's typed helper.
+// OpenRouterConfig is the OpenRouter preset's settings. Routing is OpenRouter's
+// provider-preferences object, sent with every chat request.
 type OpenRouterConfig struct {
 	Routing map[string]any `yaml:"routing"`
 	BaseURL string         `yaml:"base_url"`
 }
+
+// ZDR reports whether routing.zdr requires zero data retention, which Nova then
+// forces on every request that carries content to OpenRouter.
+func (c OpenRouterConfig) ZDR() bool { return c.Routing["zdr"] == true }
 
 // ToolsConfig selects tools and configures the bash tool.
 type ToolsConfig struct {
@@ -372,6 +376,8 @@ func Load(opt LoadOptions) (*Config, []Warning, error) {
 	if m, ok := readLayer(readFile, UserConfigPath(home), &warnings); ok {
 		mergeMaps(merged, m)
 	}
+	// Read before the project layer, which must not be able to switch it off.
+	userZDR := zdrValue(merged)
 
 	root, found := findProjectRoot(cwd)
 	if found {
@@ -392,8 +398,40 @@ func Load(opt LoadOptions) (*Config, []Warning, error) {
 
 	cfg := Defaults()
 	decodeInto(&cfg, merged, &warnings)
+	normaliseZDR(&cfg, userZDR, &warnings)
 	normalise(&cfg, home, &warnings)
 	return &cfg, warnings, nil
+}
+
+// zdrValue returns a merged layer's routing.zdr, or nil when it sets none.
+func zdrValue(m map[string]any) any {
+	p, _ := m["provider"].(map[string]any)
+	o, _ := p["openrouter"].(map[string]any)
+	r, _ := o["routing"].(map[string]any)
+	return r["zdr"]
+}
+
+// normaliseZDR leaves routing.zdr a plain boolean: true when the user layer or
+// the final value requires it. Any value other than false requires it, so a
+// mistyped one fails closed. It does not rely on the merged routing surviving:
+// a later layer of the wrong shape can leave it nil.
+func normaliseZDR(cfg *Config, user any, warnings *[]Warning) {
+	routing := cfg.Provider.OpenRouter.Routing
+	final := routing["zdr"]
+	for _, v := range []any{user, final} {
+		if v != nil && v != true && v != false {
+			*warnings = append(*warnings, Warning{Source: "config", Message: fmt.Sprintf("provider.openrouter.routing.zdr %q is not true or false; requiring zero data retention", fmt.Sprint(v))})
+			break
+		}
+	}
+	if (user == nil || user == false) && (final == nil || final == false) {
+		return
+	}
+	if routing == nil {
+		routing = map[string]any{}
+		cfg.Provider.OpenRouter.Routing = routing
+	}
+	routing["zdr"] = true
 }
 
 // readLayer reads the first existing file for base and decodes it into a map.

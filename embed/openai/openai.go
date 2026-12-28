@@ -47,6 +47,8 @@ type Config struct {
 	BaseURL string
 	// HTTPClient overrides the default client.
 	HTTPClient *http.Client
+	// Extra is merged into every request body, for a gateway's own fields.
+	Extra map[string]any
 }
 
 // Client is an OpenAI-compatible embeddings backend.
@@ -55,6 +57,7 @@ type Client struct {
 	apiKeyFunc func(context.Context) (string, error)
 	baseURL    string
 	http       *http.Client
+	extra      map[string]any
 }
 
 var _ embed.Embedder = (*Client)(nil)
@@ -75,6 +78,7 @@ func New(cfg Config) *Client {
 		apiKeyFunc: cfg.APIKeyFunc,
 		baseURL:    baseURL,
 		http:       client,
+		extra:      cfg.Extra,
 	}
 }
 
@@ -128,6 +132,9 @@ func (c *Client) Embed(ctx context.Context, req embed.Request) (*embed.Response,
 // chunk sends one wire request and returns its vectors in input order.
 func (c *Client) chunk(ctx context.Context, model string, input []string, key string) ([][]float32, provider.Usage, bool, error) {
 	body, err := json.Marshal(requestWire{Model: model, Input: input, EncodingFormat: "float"})
+	if err == nil {
+		body, err = provider.MergeJSON(body, c.extra)
+	}
 	if err != nil {
 		return nil, provider.Usage{}, false, fmt.Errorf("embed: encoding request: %w", err)
 	}

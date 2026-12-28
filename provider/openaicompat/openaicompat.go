@@ -50,6 +50,12 @@ type Config struct {
 	// were sent with the empty string, so switching does not re-key the provider's
 	// prompt cache, and for gateways that expect the field.
 	EmptyToolCallContent bool
+	// BaseOptions are merged into every request body beneath the request's own
+	// ProviderOptions, which win over them.
+	BaseOptions map[string]any
+	// ForceOptions are merged over the request's ProviderOptions, so no request
+	// or hook can override them.
+	ForceOptions map[string]any
 }
 
 // Provider is an OpenAI-compatible chat-completions provider.
@@ -152,5 +158,6 @@ func (p *Provider) buildBody(req provider.Request) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("openaicompat: encode request: %w", err)
 	}
-	return provider.MergeJSON(raw, req.ProviderOptions)
+	opts := provider.MergeOptions(p.cfg.BaseOptions, req.ProviderOptions)
+	return provider.MergeJSON(raw, provider.MergeOptions(opts, p.cfg.ForceOptions))
 }

@@ -62,6 +62,25 @@ make test          # the fast loop: go test -short
 test-driven rules, the repo map, the hard rules, and the definition of done. [`CONTRIBUTING.md`](CONTRIBUTING.md)
 is the short version.
 
+## Zero data retention on OpenRouter
+
+To have Nova use only OpenRouter's Zero Data Retention endpoints, put this in
+`~/.config/nova/config.yaml`:
+
+```yaml
+provider:
+  openrouter:
+    routing:
+      zdr: true
+```
+
+Nova then sends `provider.zdr: true` with every chat, decision, embedding, speech and transcription
+request to OpenRouter, and no hook or project config can turn it off. A model with no eligible
+endpoint fails. It does not cover OpenCode Go or your own `voice.providers` engines. Other
+[provider routing](https://openrouter.ai/docs/guides/routing/provider-selection) keys under `routing`
+apply to chat requests. OpenRouter's own
+[ZDR documentation](https://openrouter.ai/docs/guides/features/zdr) says what the guarantee covers.
+
 ## When something goes wrong
 
 A crash never exits silently. On a panic Nova restores the terminal, prints a

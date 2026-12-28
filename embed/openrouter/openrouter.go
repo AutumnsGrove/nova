@@ -38,6 +38,8 @@ type Config struct {
 	BaseURL string
 	// HTTPClient overrides the default client.
 	HTTPClient *http.Client
+	// ZDR restricts every request to Zero Data Retention endpoints.
+	ZDR bool
 }
 
 // Client is an OpenRouter embeddings backend and roster reader.
@@ -62,7 +64,12 @@ func New(cfg Config) *Client {
 	if client == nil {
 		client = &http.Client{Timeout: 90 * time.Second}
 	}
+	var extra map[string]any
+	if cfg.ZDR {
+		extra = map[string]any{"provider": map[string]any{"zdr": true}}
+	}
 	embedder := openai.New(openai.Config{
+		Extra:      extra,
 		APIKey:     cfg.APIKey,
 		APIKeyFunc: cfg.APIKeyFunc,
 		BaseURL:    baseURL,

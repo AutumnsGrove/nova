@@ -94,7 +94,8 @@ func Build(opt Options) provider.Provider {
 	// Nova's to guess.
 	return route.New(route.Config{
 		Providers: []route.ProviderDecl{
-			{Name: openrouter.ProviderName, Kind: route.OpenRouter, BaseURL: orBase, APIKeyFunc: orKeyFunc},
+			{Name: openrouter.ProviderName, Kind: route.OpenRouter, BaseURL: orBase, APIKeyFunc: orKeyFunc,
+				Routing: opt.Config.Provider.OpenRouter.Routing, ZDR: opt.Config.Provider.OpenRouter.ZDR()},
 			{Name: opencodego.ProviderName, Kind: route.OpenCodeGo, BaseURL: goBase, APIKeyFunc: goKeyFunc},
 		},
 		DefaultProvider: openrouter.ProviderName,
@@ -127,6 +128,7 @@ func decisionClient(opt Options) *decideor.Client {
 	orBase := cmp.Or(opt.Config.Provider.OpenRouter.BaseURL, getenv("NOVA_OPENROUTER_BASE_URL"))
 	return decideor.New(decideor.Config{
 		BaseURL: orBase,
+		ZDR:     opt.Config.Provider.OpenRouter.ZDR(),
 		APIKeyFunc: func(context.Context) (string, error) {
 			key, _, err := auth.Resolve("", getenv, store)
 			return key, err
@@ -166,6 +168,7 @@ func embeddingClient(opt Options) *embedor.Client {
 	orBase := cmp.Or(opt.Config.Provider.OpenRouter.BaseURL, getenv("NOVA_OPENROUTER_BASE_URL"))
 	return embedor.New(embedor.Config{
 		BaseURL: orBase,
+		ZDR:     opt.Config.Provider.OpenRouter.ZDR(),
 		APIKeyFunc: func(context.Context) (string, error) {
 			key, _, err := auth.Resolve("", getenv, store)
 			return key, err
@@ -213,6 +216,7 @@ func voiceClient(opt Options) *voiceor.Client {
 	orBase := cmp.Or(opt.Config.Provider.OpenRouter.BaseURL, getenv("NOVA_OPENROUTER_BASE_URL"))
 	return voiceor.New(voiceor.Config{
 		BaseURL: orBase,
+		ZDR:     opt.Config.Provider.OpenRouter.ZDR(),
 		APIKeyFunc: func(context.Context) (string, error) {
 			key, _, err := auth.Resolve("", getenv, store)
 			return key, err

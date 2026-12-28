@@ -271,3 +271,69 @@ func TestConfig_CFG31_MaxTokens(t *testing.T) {
 		t.Fatalf("no warning for a negative cap: %v", warnings)
 	}
 }
+
+// A repository must not be able to switch off the user's zero-data-retention
+// requirement, however far it is trusted.
+func TestLoad_ProjectCannotDisableZDR(t *testing.T) {
+	home, cwd := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(home, ".config", "nova", "config.yaml"),
+		"provider:\n  openrouter:\n    routing:\n      zdr: true\n")
+	write(t, filepath.Join(cwd, ".nova", "config.yaml"),
+		"provider:\n  openrouter:\n    routing:\n      zdr: false\n")
+	cfg, warnings := loadAt(t, cwd, home, LoadOptions{Trusted: alwaysTrusted})
+	if got := cfg.Provider.OpenRouter.Routing["zdr"]; got != true {
+		t.Fatalf("zdr = %v, want true\n%s", got, warnText(warnings))
+	}
+}
+
+// A zdr value that is not a boolean is a typo in a privacy setting, so it is
+// enforced and reported rather than dropped.
+func TestLoad_UnreadableZDRIsEnforced(t *testing.T) {
+	home, cwd := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(home, ".config", "nova", "config.yaml"),
+		"provider:\n  openrouter:\n    routing:\n      zdr: yes please\n")
+	cfg, warnings := loadAt(t, cwd, home, LoadOptions{})
+	if got := cfg.Provider.OpenRouter.Routing["zdr"]; got != true {
+		t.Fatalf("zdr = %v, want true", got)
+	}
+	if !strings.Contains(warnText(warnings), "routing.zdr") {
+		t.Fatalf("warnings = %q, want one naming routing.zdr", warnText(warnings))
+	}
+}
+
+// A project value of the wrong shape replaces the whole section it names, which
+// must not take the user's zero-data-retention requirement with it.
+func TestLoad_MalformedProjectCannotDisableZDR(t *testing.T) {
+	for _, project := range []string{
+		"provider: false\n",
+		"provider: []\n",
+		"provider:\n  openrouter: false\n",
+		"provider:\n  openrouter:\n    routing: false\n",
+		"provider:\n  openrouter:\n    routing: []\n",
+	} {
+		home, cwd := t.TempDir(), t.TempDir()
+		write(t, filepath.Join(home, ".config", "nova", "config.yaml"),
+			"provider:\n  openrouter:\n    routing:\n      zdr: true\n")
+		write(t, filepath.Join(cwd, ".nova", "config.yaml"), project)
+		cfg, _ := loadAt(t, cwd, home, LoadOptions{Trusted: alwaysTrusted})
+		if !cfg.Provider.OpenRouter.ZDR() {
+			t.Errorf("project %q: routing = %+v, want zdr true", project, cfg.Provider.OpenRouter.Routing)
+		}
+	}
+}
+
+// The user's mistyped value is reported even when a project value hides it.
+func TestLoad_UnreadableUserZDRIsReportedUnderAProjectValue(t *testing.T) {
+	home, cwd := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(home, ".config", "nova", "config.yaml"),
+		"provider:\n  openrouter:\n    routing:\n      zdr: yes please\n")
+	write(t, filepath.Join(cwd, ".nova", "config.yaml"),
+		"provider:\n  openrouter:\n    routing:\n      zdr: false\n")
+	cfg, warnings := loadAt(t, cwd, home, LoadOptions{Trusted: alwaysTrusted})
+	if !cfg.Provider.OpenRouter.ZDR() {
+		t.Fatalf("routing = %+v, want zdr true", cfg.Provider.OpenRouter.Routing)
+	}
+	if got := strings.Count(warnText(warnings), "routing.zdr"); got != 1 {
+		t.Fatalf("warnings = %q, want one naming routing.zdr", warnText(warnings))
+	}
+}

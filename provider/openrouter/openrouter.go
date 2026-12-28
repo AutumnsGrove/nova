@@ -7,6 +7,7 @@ package openrouter
 
 import (
 	"context"
+	"maps"
 	"net/http"
 
 	"github.com/AutumnsGrove/nova/provider/openaicompat"
@@ -42,6 +43,12 @@ type Config struct {
 	// EmptyToolCallContent sends `"content": ""` on a tool-call-only assistant
 	// message instead of omitting it; see openaicompat.Config.
 	EmptyToolCallContent bool
+	// Routing is the provider-preferences object sent with every request. A
+	// request's own ProviderOptions win over it.
+	Routing map[string]any
+	// ZDR restricts every request to Zero Data Retention endpoints. Unlike
+	// Routing, no request can turn it off.
+	ZDR bool
 }
 
 // New builds an OpenRouter provider with the attribution headers and the key
@@ -56,6 +63,13 @@ func New(cfg Config) *openaicompat.Provider {
 	if cfg.Title == "" {
 		cfg.Title = DefaultTitle
 	}
+	var base, force map[string]any
+	if len(cfg.Routing) > 0 {
+		base = map[string]any{"provider": maps.Clone(cfg.Routing)}
+	}
+	if cfg.ZDR {
+		force = Routing{ZDR: &cfg.ZDR}.Options()
+	}
 	return openaicompat.New(openaicompat.Config{
 		Name:       ProviderName,
 		BaseURL:    cfg.BaseURL,
@@ -67,5 +81,7 @@ func New(cfg Config) *openaicompat.Provider {
 		},
 		HTTPClient:           cfg.HTTPClient,
 		EmptyToolCallContent: cfg.EmptyToolCallContent,
+		BaseOptions:          base,
+		ForceOptions:         force,
 	})
 }

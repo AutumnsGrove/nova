@@ -17,6 +17,9 @@ var ErrNothingToCompact = errors.New("compaction: nothing to compact")
 type Compactor struct {
 	Provider provider.Provider
 	Model    string
+	// ModelID is the catalog id Model was derived from. A router picks the
+	// provider by it, because a wire slug alone does not name one.
+	ModelID  string
 	Settings Settings
 }
 

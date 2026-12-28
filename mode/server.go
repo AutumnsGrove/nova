@@ -295,6 +295,7 @@ func New(opt Options) (*Server, error) {
 	s.compactor = &compaction.Compactor{
 		Provider: s.prov,
 		Model:    s.model,
+		ModelID:  cfg.Model,
 		Settings: compactionSettings(cfg, cfg.Model),
 	}
 	s.system = s.systemPrompt()

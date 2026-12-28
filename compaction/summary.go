@@ -47,6 +47,7 @@ func (c *Compactor) summarise(ctx context.Context, input, existing, instructions
 
 	req := provider.Request{
 		Model:     c.Model,
+		ModelID:   c.ModelID,
 		Messages:  []message.Message{message.System(summarySystem), message.User(b.String())},
 		MaxTokens: c.Settings.withDefaults().SummaryMaxTokens,
 	}

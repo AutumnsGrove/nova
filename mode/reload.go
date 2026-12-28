@@ -177,7 +177,7 @@ func (s *Server) applyConfig(fresh *config.Config) (modelChanged bool, err error
 	s.loaded = file
 	s.model, s.think, s.limit = modelSlug(fresh.Model), fresh.Thinking, fresh.ContextLimit
 	s.policy = fresh.Permissions
-	s.compactor.Model = s.model
+	s.compactor.Model, s.compactor.ModelID = s.model, fresh.Model
 	s.compactor.Settings = compactionSettings(fresh, fresh.Model)
 	return modelChanged, nil
 }

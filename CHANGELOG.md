@@ -36,6 +36,9 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Compaction sent its summary call, transcript included, to OpenRouter when the model was an OpenCode
+  Go one. It now goes to the model's own provider. Library users of `compaction.Compactor` set the new
+  `ModelID` field for the same routing.
 - `nova action review` fails the step when it was cut off before it summarised, instead of exiting 0
   with nothing posted. A wall clock or a cost cap that fired before the model called `review_summary`
   left the review empty, printed one line that said `partial=true`, and reported success, so a pull

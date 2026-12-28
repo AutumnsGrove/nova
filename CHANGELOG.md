@@ -45,6 +45,9 @@ unused in your config starts to restrict routing.
 
 ### Fixed
 
+- Compaction sent its summary call, transcript included, to OpenRouter when the model was an OpenCode
+  Go one. It now goes to the model's own provider. Library users of `compaction.Compactor` set the new
+  `ModelID` field for the same routing.
 - `provider.openrouter.routing` is sent with OpenRouter chat requests instead of being ignored.
 - `nova action review` fails the step when it was cut off before it summarised, instead of exiting 0
   with nothing posted. A wall clock or a cost cap that fired before the model called `review_summary`

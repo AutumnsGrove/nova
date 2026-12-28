@@ -84,6 +84,10 @@ Upgrade notes for callers and library consumers (#51, #126, #159):
   the request resolves it against, so a model that live discovery learned still resolves its own
   provider. It is made on the loaded config, before a server exists, so a skipped review never starts
   the extension host or an MCP server it would not use (#144, #145, #146).
+- `nova action review` posts a review that has a summary and no inline comments instead of failing.
+  `ReviewRequest.Comments` was a nil slice when nothing new was left to place — a re-run whose earlier
+  comments the marker had already filtered out — which `encoding/json` wrote as `"comments": null`,
+  and GitHub refused the whole review with a 422 ("nil is not an array") (#147).
 - `nova action review` talks to the runner's GitHub, not the public one. The REST base URL was
   hardcoded to `api.github.com`, and `GITHUB_API_URL` — the value a GitHub Enterprise Server runner
   sets, and the only route it has — was ignored, so the action could not review there at all. The
